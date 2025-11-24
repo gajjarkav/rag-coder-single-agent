@@ -1,0 +1,20 @@
+# Virtual environments and uv cache
+.venv/
+.uv/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.log
+.cache/
+.pytest_cache/
+
+# FastAPI/RAG outputs
+chroma_db/
+
+# Environment & tooling
+.env
+.env.*
+.vscode/
+.idea/

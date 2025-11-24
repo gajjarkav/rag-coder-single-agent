@@ -1,0 +1,484 @@
+PYTHON CODE QUALITY & PERFORMANCE GUIDE
+
+
+This guide outlines best practices, optimization techniques, and "Pythonic"
+idioms to improve code readability, maintainability, and execution speed.
+Adhering to these patterns often aligns with PEP 8 (The Style Guide for Python Code)
+and "The Zen of Python" (import this), ensuring your code is not just functional,
+but elegant and efficient.
+
+SECTION 1: LIST COMPREHENSIONS VS LOOPS
+
+Concept:
+
+List comprehensions provide a concise, syntactic construct to create lists based
+on existing lists. They are generally faster than standard for-loops because
+the iteration pattern is optimized within the C-language implementation of the
+Python interpreter. This avoids the overhead of repeated method lookups (like
+list.append) and interpreter steps required for managing the loop state.
+
+However, readability is paramount. If a comprehension becomes too complex (e.g.,
+nested loops with multiple conditions), it may be better to stick to a standard
+loop for clarity.
+
+Use Case:
+
+Creating a new list by transforming, filtering, or flattening another iterable.
+
+ANTI-PATTERN (Slow & Verbose):
+
+numbers = [1, 2, 3, 4, 5]
+squares = []
+for n in numbers:
+# This involves a method lookup for 'append' in every iteration
+if n % 2 == 0:
+squares.append(n * n)
+
+BEST PRACTICE (Fast & Clean):
+
+numbers = [1, 2, 3, 4, 5]
+
+Syntax: [expression for item in iterable if condition]
+
+squares = [n * n for n in numbers if n % 2 == 0]
+
+Advanced: Conditional Logic (Ternary Operator)
+
+Use 'else' to handle values that don't match the 'if' condition
+
+Logic: "Even" if n is even, else "Odd"
+
+labels = ["Even" if n % 2 == 0 else "Odd" for n in numbers]
+
+SECTION 2: THE MAP() FUNCTION & LAMBDAS
+
+Concept:
+
+map() applies a specific function to every item of an iterable. It returns an
+iterator (lazy evaluation), which is highly memory efficient compared to
+creating a full list immediately. Unlike list comprehensions, which construct
+the entire data structure in memory, map yields one item at a time.
+
+Use Case:
+
+When you already have a defined function (like str, int, or a pre-defined
+helper) that you want to apply to a collection. Using map with lambda is
+possible but often considered less readable than a list comprehension.
+
+ANTI-PATTERN (Manual Iteration):
+
+strings = ["1", "2", "3", "4", "5"]
+integers = []
+for s in strings:
+integers.append(int(s))
+
+BEST PRACTICE (Using Map):
+
+strings = ["1", "2", "3", "4", "5"]
+
+map(function, iterable)
+
+This is cleaner and faster for built-in functions
+
+integers_iterator = map(int, strings)
+
+To visualize it (converts the entire iterator to a list):
+
+integers_list = list(integers_iterator)
+
+Advanced: Mapping with Multiple Iterables
+
+map() can accept multiple lists if the function expects multiple arguments
+
+base = [1, 2, 3]
+exponent = [2, 3, 4]
+
+Equivalent to: 12, 23, 3**4
+
+powers = list(map(pow, base, exponent))
+
+Note: In Python 3, map returns an iterator.
+
+Wrap in list() only if you need to see all values immediately.
+
+SECTION 3: EFFICIENT LOOPING (ENUMERATE, ZIP, & ITERTOOLS)
+
+Concept:
+
+Python provides built-in functions to handle index tracking and iterating
+multiple lists simultaneously. This removes the "C-style" habit of looping via
+indices (range(len(x))), which is error-prone and less readable.
+
+ANTI-PATTERN (Manual Indexing):
+
+names = ["Alice", "Bob", "Charlie"]
+
+This requires calculating length, generating a range, and indexing
+
+for i in range(len(names)):
+print(f"{i}: {names[i]}")
+
+ages = [25, 30, 35]
+
+Fragile: assumes both lists are the same length without checking
+
+for i in range(len(names)):
+print(names[i], ages[i])
+
+BEST PRACTICE (Enumerate & Zip):
+
+names = ["Alice", "Bob", "Charlie"]
+ages = [25, 30, 35]
+
+enumerate() yields (index, value) tuples
+
+'start=1' allows you to count from 1 instead of 0
+
+for i, name in enumerate(names, start=1):
+print(f"User #{i}: {name}")
+
+zip() pairs elements from two lists cleanly: (names[0], ages[0]), etc.
+
+Note: zip stops at the shortest list by default.
+
+for name, age in zip(names, ages):
+print(f"{name} is {age} years old")
+
+Advanced: Handling Uneven Lists
+
+from itertools import zip_longest
+
+Fills missing values with 'fillvalue' (None by default) instead of stopping
+
+for name, age in zip_longest(names, ages, fillvalue="Unknown"):
+print(f"{name}: {age}")
+
+SECTION 4: STRING FORMATTING (F-STRINGS)
+
+Concept:
+
+Introduced in Python 3.6, F-strings (Formatted String Literals) are faster and
+more readable than percentage formatting (%) or .format(). They are
+evaluated at runtime, meaning you can embed valid Python expressions directly
+inside the string placeholders.
+
+ANTI-PATTERN (Old Style):
+
+name = "Dave"
+price = 49.99
+
+Percent formatting is cryptic and strictly typed
+
+print("User %s paid %.2f" % (name, price))
+
+.format() is verbose
+
+print("User {} paid {:.2f}".format(name, price))
+
+BEST PRACTICE (F-Strings):
+
+name = "Dave"
+price = 49.99
+
+Direct variable embedding
+
+print(f"User {name} paid {price}")
+
+Advanced Formatting:
+
+1. Precision: :.2f for 2 decimal places
+
+print(f"Price: ${price:.2f}")
+
+2. Padding/Alignment: :>10 aligns right with width 10
+
+print(f"ID: {123:>10}")
+
+3. Self-Documenting Expressions (Python 3.8+):
+
+Appending '=' automatically prints the variable name and its value
+
+Useful for debugging!
+
+variable_x = 10
+print(f"{variable_x=}")  # Outputs: variable_x=10
+
+SECTION 5: DICTIONARY LOOKUPS (.GET & DEFAULTDICT)
+
+Concept:
+
+Accessing dictionary keys directly (dict[key]) raises a KeyError if the
+key is missing. Using .get() is a safer, defensive programming pattern.
+For more complex use cases where you need to initialize values automatically,
+collections.defaultdict is a powerful alternative.
+
+ANTI-PATTERN (Unsafe Access):
+
+user_data = {"id": 123, "name": "Alice"}
+
+if "age" in user_data:
+age = user_data["age"]
+else:
+age = 18  # Default logic is verbose
+
+BEST PRACTICE (Safe Access):
+
+user_data = {"id": 123, "name": "Alice"}
+
+Returns 18 if 'age' is missing, doesn't crash, one line of code
+
+age = user_data.get("age", 18)
+
+Advanced: setdefault()
+
+If 'settings' is missing, set it to {} and return it
+
+config = {}
+val = config.setdefault("settings", {})
+
+Advanced: defaultdict
+
+from collections import defaultdict
+
+Automatically creates a default value (e.g., list, int) if key is missing
+
+grouped_data = defaultdict(list)
+items = [("fruit", "apple"), ("fruit", "banana"), ("veg", "carrot")]
+
+for category, item in items:
+# No need to check if 'category' exists; it creates a list automatically
+grouped_data[category].append(item)
+
+SECTION 6: CONTEXT MANAGERS (WITH STATEMENT)
+
+Concept:
+
+Context managers (with statement) abstract away resource management logic
+(setup and teardown). They ensure that resources like file handles, network
+sockets, or database locks are released properly, even if an exception occurs
+inside the block. This prevents memory leaks and file corruption.
+
+ANTI-PATTERN (Manual Close):
+
+f = open("data.txt", "r")
+try:
+content = f.read()
+# If code here fails, f.close() might never run if 'finally' is missing
+finally:
+f.close()  # Easy to forget or implement incorrectly
+
+BEST PRACTICE (With Statement):
+
+Automatically closes file after indentation block ends
+
+with open("data.txt", "r") as f:
+content = f.read()
+
+Advanced: Custom Context Managers
+
+from contextlib import contextmanager
+
+@contextmanager
+def specific_operation():
+print("Setup: Starting operation...")
+yield
+print("Teardown: Cleaning up...")
+
+with specific_operation():
+print("Processing: Doing the work.")
+
+SECTION 7: GENERATOR EXPRESSIONS (MEMORY EFFICIENCY)
+
+Concept:
+
+Similar to list comprehensions, but instead of brackets [], usage of
+parentheses () creates a generator. Generators evaluate items lazily (on demand).
+While a list comprehension stores all 1,000,000 items in RAM immediately, a
+generator yields one item at a time, keeping memory usage near zero regardless
+of the dataset size.
+
+Use Case:
+
+Processing massive datasets (e.g., logs, huge CSVs, infinite streams) where
+storing the entire sequence would cause an Out Of Memory (OOM) error.
+
+ANTI-PATTERN (Memory Heavy):
+
+Creates a list of 1 million integers in memory immediately
+
+This consumes substantial RAM before any processing begins
+
+squares = [n**2 for n in range(1000000)]
+total = sum(squares)
+
+BEST PRACTICE (Memory Efficient):
+
+Creates a generator object. It produces values only when asked.
+
+RAM usage is negligible.
+
+squares_gen = (n**2 for n in range(1000000))
+
+Functions like sum(), max(), and min() consume generators efficiently
+
+total = sum(squares_gen)
+
+Advanced: Chaining Generators
+
+You can pipe generators together to build data pipelines
+
+raw_data = range(1000000)
+evens = (n for n in raw_data if n % 2 == 0)    # Generator 1
+squared = (n * n for n in evens)               # Generator 2 (consumes Gen 1)
+
+No data is processed until you iterate or call sum() on 'squared'
+
+SECTION 8: FUNCTIONS VS CLASSES (CODE STRUCTURE)
+
+Concept:
+
+Python is multi-paradigm. Unlike Java, you do not need a class for everything.
+Overusing classes (the "Kingdom of Nouns") creates unnecessary boilerplate.
+However, underusing classes leads to "Spaghetti Code" where global state is shared randomly.
+
+Rule of Thumb:
+
+Use Functions for: Data transformation, pure logic, single actions (Input -> Output).
+
+Use Classes for: Managing "State" (data that changes over time) combined with behavior.
+
+ANTI-PATTERN 1 (The "Function in Disguise"):
+
+This class has no state (self.variable). It's just a wrapper for a function.
+
+class EmailSender:
+def send(self, to, msg):
+print(f"Sending {msg} to {to}")
+
+sender = EmailSender()
+sender.send("dave@example.com", "Hello")
+
+BEST PRACTICE 1 (Just use a function):
+
+def send_email(to, msg):
+print(f"Sending {msg} to {to}")
+
+ANTI-PATTERN 2 (Global State Spaghetti):
+
+Variables floating around, functions modifying globals explicitly
+
+balance = 0
+def deposit(amount):
+global balance
+balance += amount
+
+BEST PRACTICE 2 (Encapsulation with Classes):
+
+class BankAccount:
+def init(self):
+self._balance = 0  # Internal state
+
+def deposit(self, amount):
+    if amount > 0:
+        self._balance += amount
+
+
+SECTION 9: TYPE HINTING & FUTURE PROOFING
+
+Concept:
+
+Python is dynamically typed, but writing code without Type Hints makes it hard
+to maintain 6 months later. Type hints act as "active documentation" and allow
+IDEs (VS Code, PyCharm) to catch bugs before you run the code.
+
+ANTI-PATTERN (The Mystery Box):
+
+What is 'data'? A string? A dict? A list?
+
+What does it return? None? True?
+
+def process_items(data):
+for item in data:
+print(item.upper())
+
+BEST PRACTICE (Typed & Documented):
+
+from typing import List, Dict, Optional
+
+Clearly states: Input is a list of strings, returns an integer count.
+
+def process_items(data: List[str]) -> int:
+count = 0
+for item in data:
+print(item.upper())
+count += 1
+return count
+
+Advanced: Custom Types
+
+from typing import TypedDict
+
+class User(TypedDict):
+id: int
+name: str
+
+def get_user_name(user: User) -> str:
+return user["name"]
+
+SECTION 10: NAMING CONVENTIONS & CLEAN CODE
+
+Concept:
+
+Code is read much more often than it is written. Variable names should be descriptive
+and follow PEP 8 standards. Avoid "Magic Numbers" (hardcoded numbers with no context).
+
+ANTI-PATTERN (Cryptic):
+
+What is 86400? What is 't'?
+
+t = 86400
+def c(d):
+return d * t
+
+BEST PRACTICE (Self-Documenting):
+
+SECONDS_IN_DAY = 86400  # Constant (UPPER_CASE)
+
+def convert_days_to_seconds(days: int) -> int:
+return days * SECONDS_IN_DAY
+
+Naming Standards Cheat Sheet:
+
+Variables/Functions: snake_case       (e.g., my_variable, calculate_total)
+
+Classes:             CamelCase        (e.g., BankAccount, EmailSender)
+
+Constants:           UPPER_SNAKE_CASE (e.g., MAX_RETRY_ATTEMPTS, API_KEY)
+
+Private Members:     _leading_underscore (e.g., _internal_cache)
+
+SECTION 11: DOCSTRINGS (DOCUMENTATION)
+
+Concept:
+
+A Docstring is a string literal that occurs as the first statement in a module,
+function, class, or method definition. It explains what the code does, not how.
+
+ANTI-PATTERN (No Context):
+
+def calculate_tax(price, tax_rate):
+return price * tax_rate
+
+BEST PRACTICE (Google Style Docstring):
+
+def calculate_tax(price: float, tax_rate: float) -> float:
+"""Calculates the final tax amount.
+
+Args:
+    price (float): The subtotal price of the item.
+    tax_rate (float): The tax rate as a decimal (e.g., 0.05 for 5%).
+
+Returns:
+    float: The calculated tax value.
+"""
+return price * tax_rate
