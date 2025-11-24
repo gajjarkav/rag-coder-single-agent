@@ -15,6 +15,6 @@ chroma_db/
 
 # Environment & tooling
 .env
-.env.*
+req.txt
 .vscode/
 .idea/
